@@ -5,7 +5,7 @@ const ALLOWED_MIME = new Set([
   "image/jpeg",
   "image/webp",
 ]);
-const MAX_BASE64_CHARS = 14_000_000; // ~10.5 MB encoded guard for function payloads
+const MAX_BASE64_CHARS = 5_500_000; // Safer under Netlify's 6 MB buffered payload ceiling
 
 function jsonResponse(statusCode, payload) {
   return {
@@ -41,7 +41,9 @@ export async function handler(event) {
   const notes = String(body.notes || "").trim();
   const level = String(body.level || "Beginner").slice(0, 40);
   const language = String(body.language || "English").slice(0, 40);
-  const model = ALLOWED_MODELS.has(body.model) ? body.model : "gemini-3.5-flash-lite"; 
+  const model = ALLOWED_MODELS.has(body.model)
+    ? body.model
+    : "gemini-3.5-flash-lite";
   const file = body.file || null;
 
   if (!notes && !file) {
@@ -59,7 +61,8 @@ export async function handler(event) {
       file.data.length > MAX_BASE64_CHARS
     ) {
       return jsonResponse(415, {
-        error: "Unsupported or oversized file. Use PDF, PNG, JPG, or WebP under ~10 MB.",
+        error:
+          "Unsupported or oversized file. Use PDF, PNG, JPG, or WebP under ~4 MB.",
       });
     }
   }
@@ -79,7 +82,9 @@ export async function handler(event) {
 
   const parts = [{ text: prompt }];
   if (notes) {
-    parts.push({ text: "Learner's topic and notes:\n" + notes.slice(0, 12000) });
+    parts.push({
+      text: "Learner's topic and notes:\n" + notes.slice(0, 12000),
+    });
   }
   if (file) {
     parts.push({ inlineData: { mimeType: file.mimeType, data: file.data } });
