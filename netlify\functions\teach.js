@@ -1,4 +1,4 @@
-const ALLOWED_MODELS = new Set(["gemini-2.5-flash"]);
+const ALLOWED_MODELS = new Set(["gemini-3.5-flash-lite"]);
 const ALLOWED_MIME = new Set([
   "application/pdf",
   "image/png",
@@ -41,7 +41,7 @@ export async function handler(event) {
   const notes = String(body.notes || "").trim();
   const level = String(body.level || "Beginner").slice(0, 40);
   const language = String(body.language || "English").slice(0, 40);
-  const model = ALLOWED_MODELS.has(body.model) ? body.model : "gemini-2.5-flash";
+  const model = ALLOWED_MODELS.has(body.model) ? body.model : "gemini-3.5-flash-lite"; 
   const file = body.file || null;
 
   if (!notes && !file) {
@@ -96,7 +96,6 @@ export async function handler(event) {
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
         generationConfig: {
-          temperature: 0.35,
           responseMimeType: "application/json",
         },
       }),
