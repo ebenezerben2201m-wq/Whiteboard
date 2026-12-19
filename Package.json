@@ -1,0 +1,6 @@
+{
+  "name": "yourtutor-whiteboard",
+  "private": true,
+  "type": "module",
+  "description": "YourTutor AI Whiteboard on Netlify"
+}

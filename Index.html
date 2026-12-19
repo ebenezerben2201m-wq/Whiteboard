@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>YourTutor | AI Whiteboard</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#131f31;--panel2:#1b2a40;--line:#2b3d56;--text:#edf4ff;--muted:#9db0c9;--accent:#5ee0b0;--accent2:#78aaff;--danger:#ff7b86}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 0%,#1b3150 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    .app{width:min(1200px,100%);margin:auto;padding:22px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#5ee0b0,#78aaff);display:grid;place-items:center;color:#0b1724;font-size:22px;font-weight:900}
+    h1{font-size:clamp(20px,4vw,27px);margin:0;letter-spacing:-.5px}.sub{color:var(--muted);font-size:12px;letter-spacing:1.4px}
+    .pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--muted);font-size:12px}
+    .layout{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:18px;align-items:start}
+    .panel{background:linear-gradient(180deg,#17253a,#111c2c);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 16px 40px #0003}
+    h2{font-size:16px;margin:0 0 12px}label{display:block;color:#cbd8e9;font-size:13px;font-weight:650;margin:13px 0 6px}
+    textarea,input,select{width:100%;border:1px solid #344a66;background:#0c1726;color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;outline:none}
+    textarea:focus,input:focus,select:focus{border-color:var(--accent2);box-shadow:0 0 0 3px #78aaff22}
+    textarea{min-height:145px;resize:vertical}
+    input[type=file]{padding:9px;font-size:12px}
+    .hint{color:var(--muted);font-size:12px;margin:6px 0}
+    .row{display:flex;gap:9px;align-items:center}.row>*{flex:1}
+    button{border:0;border-radius:10px;padding:12px 14px;font:700 14px system-ui;cursor:pointer;transition:transform .15s,filter .15s}
+    button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:wait;transform:none}
+    .primary{background:linear-gradient(135deg,#5ee0b0,#35bf9a);color:#071b18;width:100%;margin-top:15px}
+    .secondary{background:#263b57;color:#eaf2ff}
+    .status{margin-top:12px;min-height:40px;padding:10px 12px;border-radius:10px;background:#0c1726;color:var(--muted);font-size:12px;border:1px solid var(--line)}
+    .status.error{color:#ffc0c5;border-color:#7b3b4a}.status.good{color:#a9f2d5;border-color:#28644f}
+    .privacy{margin-top:13px;padding:10px;border-left:3px solid #5ee0b0;background:#132829;color:#bfece0;font-size:12px;border-radius:5px}
+    .board-wrap{min-width:0}.board-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px}
+    .board-actions{display:flex;gap:7px;flex-wrap:wrap}.board-actions button{padding:8px 11px;font-size:12px}
+    #whiteboard{position:relative;min-height:560px;overflow:hidden;background:#fff;color:#17202b;border:10px solid #91a1b4;border-radius:15px;padding:34px 36px;box-shadow:0 20px 55px #0005}
+    #text-container{position:relative;z-index:2;max-width:72%;min-height:430px}
+    .lesson-title{font-size:clamp(23px,3vw,34px);font-weight:850;line-height:1.15;margin:0 0 24px;color:#172d48}
+    .board-line{font-size:clamp(18px,2.1vw,25px);line-height:1.45;margin:0 0 13px;overflow-wrap:anywhere}
+    .word{display:inline-block;margin-right:.25em;opacity:0;transition:opacity .18s ease,background .25s;padding:1px 3px;border-radius:4px}
+    .word.visible{opacity:1}.word.highlighted{background:#fff19a;font-weight:800}
+    #drawing-area{position:absolute;right:22px;bottom:24px;width:min(34%,240px);height:240px;z-index:1;overflow:visible}
+    .draw-path{fill:none;stroke:#2479bd;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1600;stroke-dashoffset:1600;transition:stroke-dashoffset 1.8s ease}
+    .draw-path.drawn{stroke-dashoffset:0}
+    #pen{position:absolute;width:12px;height:12px;border-radius:50%;background:#e45d52;display:none;z-index:4;pointer-events:none;box-shadow:0 1px 4px #0005}
+    .empty{display:grid;place-items:center;text-align:center;min-height:460px;color:#66788d;padding:25px}
+    .empty strong{display:block;color:#31445a;font-size:24px;margin-bottom:8px}
+    .step-count{color:var(--muted);font-size:12px}
+    .progress{height:5px;background:#26384f;border-radius:10px;overflow:hidden;margin-top:10px}.progress>span{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+    @media(max-width:850px){.app{padding:14px}.layout{grid-template-columns:1fr}#whiteboard{min-height:520px;padding:25px 22px}#text-container{max-width:100%;padding-bottom:190px}#drawing-area{width:190px;height:190px;right:12px;bottom:10px}.pill{display:none}}
+    @media(max-width:430px){header{align-items:flex-start}.app{padding:10px}.panel{padding:14px}#whiteboard{border-width:7px;min-height:500px;padding:20px 16px}.board-top{align-items:flex-start;flex-direction:column}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">Y</div>
+      <div>
+        <h1>YourTutor <span style="color:var(--accent)">Whiteboard</span></h1>
+        <div class="sub">AI-POWERED VISUAL LEARNING · NETLIFY READY</div>
+      </div>
+    </div>
+    <div class="pill">Responsive · PDF · Images · Voice</div>
+  </header>
+
+  <main class="layout">
+    <section class="panel" aria-label="Lesson setup">
+      <h2>Create a lesson</h2>
+      <label for="notesInput">Topic or study notes</label>
+      <textarea id="notesInput" placeholder="Example: Explain photosynthesis for a beginner. Or paste your class notes here..."></textarea>
+
+      <label for="fileInput">Attach notes (PDF or image)</label>
+      <input type="file" id="fileInput" accept="application/pdf,image/png,image/jpeg,image/webp">
+      <p class="hint" id="fileHint">One file at a time · Maximum 10 MB · PDF, PNG, JPG or WebP</p>
+
+      <div class="row">
+        <div>
+          <label for="model">Gemini model</label>
+          <select id="model">
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+          </select>
+        </div>
+        <div>
+          <label for="level">Teaching level</label>
+          <select id="level">
+            <option>Beginner</option>
+            <option>School student</option>
+            <option>Competitive exam</option>
+            <option>Advanced</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="language">Lesson language</label>
+          <select id="language">
+            <option>English</option>
+            <option>Hindi</option>
+            <option>Marathi</option>
+            <option>Simple English</option>
+          </select>
+        </div>
+        <div>
+          <label for="pace">Animation speed</label>
+          <select id="pace">
+            <option value="1">Normal</option>
+            <option value="0.6">Slow</option>
+            <option value="1.6">Fast</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="primary" id="generateBtn">Generate &amp; teach me</button>
+      <div class="row" style="margin-top:9px">
+        <button class="secondary" id="demoBtn">Try sample lesson</button>
+        <button class="secondary" id="stopBtn">Stop lesson</button>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite">Ready. Add a topic or upload your notes to begin.</div>
+      <div class="progress"><span id="progressBar"></span></div>
+      <div class="privacy"><strong>Server-protected key:</strong> Requests go through <code>/.netlify/functions/teach</code> using Netlify's <code>GEMINI_API_KEY</code> environment variable.</div>
+    </section>
+
+    <section class="board-wrap">
+      <div class="board-top">
+        <div>
+          <h2 style="margin:0">Learning whiteboard</h2>
+          <div class="step-count" id="stepCount">Waiting for a lesson</div>
+        </div>
+        <div class="board-actions">
+          <button class="secondary" id="pauseBtn">Pause voice</button>
+          <button class="secondary" id="clearBtn">Clear board</button>
+        </div>
+      </div>
+      <div id="whiteboard">
+        <div id="text-container">
+          <div class="empty">
+            <div>
+              <strong>Your lesson starts here</strong>
+              Enter a topic, paste notes, or upload a PDF/image.<br>
+              The AI will turn it into short explanations and diagrams.
+            </div>
+          </div>
+        </div>
+        <svg id="drawing-area" viewBox="0 0 240 240" role="img" aria-label="Lesson diagram"></svg>
+        <div id="pen"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const notesInput = $("notesInput"), fileInput = $("fileInput");
+  const board = $("whiteboard"), textContainer = $("text-container"), drawingArea = $("drawing-area"), pen = $("pen");
+  const generateBtn = $("generateBtn"), statusBox = $("status"), progressBar = $("progressBar");
+  const MAX_FILE_SIZE = 10 * 1024 * 1024;
+  let stopRequested = false, paused = false, lessonRun = 0;
+
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  function status(message, type = "") {
+    statusBox.textContent = message;
+    statusBox.className = "status " + type;
+  }
+  function setProgress(value) {
+    progressBar.style.width = Math.max(0, Math.min(100, value)) + "%";
+  }
+  function stopLesson() {
+    stopRequested = true;
+    paused = false;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    pen.style.display = "none";
+    $("pauseBtn").textContent = "Pause voice";
+    status("Lesson stopped.");
+  }
+  async function waitIfPaused(run) {
+    while (paused && !stopRequested && run === lessonRun) await sleep(120);
+    return !stopRequested && run === lessonRun;
+  }
+  function speakWithTimeout(text, maxMs = 12000) {
+    if (!text || !("speechSynthesis" in window)) return Promise.resolve();
+    window.speechSynthesis.cancel();
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1;
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      const timer = setTimeout(finish, maxMs);
+      window.speechSynthesis.speak(utterance);
+    });
+  }
+  function resetBoard() {
+    textContainer.replaceChildren();
+    drawingArea.replaceChildren();
+    pen.style.display = "none";
+  }
+  function addTitle(title) {
+    const h = document.createElement("h3");
+    h.className = "lesson-title";
+    h.textContent = title;
+    textContainer.appendChild(h);
+  }
+  async function writeLine(text, run, pace) {
+    const line = document.createElement("p");
+    line.className = "board-line";
+    textContainer.appendChild(line);
+    const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    pen.style.display = "block";
+    for (const wordText of words) {
+      if (!await waitIfPaused(run)) break;
+      const span = document.createElement("span");
+      span.className = "word";
+      span.textContent = wordText;
+      line.appendChild(span);
+      const rect = span.getBoundingClientRect(), b = board.getBoundingClientRect();
+      pen.style.left = (rect.left - b.left + Math.min(rect.width / 2, 20)) + "px";
+      pen.style.top = (rect.top - b.top + rect.height / 2) + "px";
+      await sleep(70 / pace);
+      span.classList.add("visible");
+      await sleep(90 / pace);
+    }
+    pen.style.display = "none";
+  }
+  function highlightWord(target) {
+    const wanted = String(target || "").toLocaleLowerCase().replace(/[.,!?;:]/g, "");
+    if (!wanted) return;
+    textContainer.querySelectorAll(".word").forEach(span => {
+      const clean = span.textContent.toLocaleLowerCase().replace(/[.,!?;:]/g, "");
+      if (clean === wanted) span.classList.add("highlighted");
+    });
+  }
+  function drawPaths(paths) {
+    drawingArea.replaceChildren();
+    const ns = "http://www.w3.org/2000/svg";
+    (Array.isArray(paths) ? paths : []).slice(0, 8).forEach(d => {
+      if (typeof d !== "string" || d.length > 2000) return;
+      if (!/^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+$/.test(d)) return;
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("class", "draw-path");
+      drawingArea.appendChild(path);
+      requestAnimationFrame(() => path.classList.add("drawn"));
+    });
+  }
+  async function playLesson(lesson) {
+    if (!Array.isArray(lesson) || !lesson.length) {
+      throw new Error("The AI returned an empty lesson. Please try again.");
+    }
+    stopRequested = false;
+    paused = false;
+    const run = ++lessonRun;
+    resetBoard();
+    setProgress(0);
+    const title = lesson.find(s => s.action === "title")?.text;
+    if (title) addTitle(title);
+    let completed = 0;
+    const pace = Number($("pace").value) || 1;
+
+    for (const step of lesson) {
+      if (stopRequested || run !== lessonRun) break;
+      if (!step || typeof step !== "object") continue;
+      const voicePromise = step.voice ? speakWithTimeout(step.voice) : Promise.resolve();
+
+      if (step.action === "write") await writeLine(step.text, run, pace);
+      else if (step.action === "highlight") { highlightWord(step.targetWord); await sleep(650 / pace); }
+      else if (step.action === "draw") { drawPaths(step.svgPaths); await sleep(1300 / pace); }
+      else if (step.action === "erase") { await sleep(500 / pace); textContainer.replaceChildren(); drawingArea.replaceChildren(); }
+      else if (step.action === "title" && !title) addTitle(step.text);
+
+      await voicePromise;
+      completed++;
+      setProgress(completed / lesson.length * 100);
+      $("stepCount").textContent = `Step ${completed} of ${lesson.length}`;
+    }
+    pen.style.display = "none";
+    if (!stopRequested) status("Lesson completed. You can replay it or create another lesson.", "good");
+  }
+
+  function fileToPayload(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({ mimeType: file.type, data: String(reader.result).split(",")[1] });
+      reader.onerror = () => reject(new Error("Could not read the selected file."));
+      reader.readAsDataURL(file);
+    });
+  }
+  function validateFile(file) {
+    if (!file) return;
+    const allowed = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
+    if (!allowed.includes(file.type)) throw new Error("Choose a PDF, PNG, JPG or WebP file.");
+    if (file.size > MAX_FILE_SIZE) throw new Error("File is larger than 10 MB. Please choose a smaller file.");
+  }
+  function extractCandidateText(data) {
+    const candidate = data?.candidates?.[0];
+    if (!candidate) {
+      throw new Error(data?.promptFeedback?.blockReason
+        ? "The request was blocked by the model's safety filters."
+        : "No lesson was returned. Check your Netlify GEMINI_API_KEY and quota.");
+    }
+    const text = (candidate.content?.parts || []).map(p => p.text || "").join("\n").trim();
+    if (!text) throw new Error("The AI response did not contain lesson text.");
+    return text;
+  }
+  function parseLesson(raw) {
+    const clean = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    const start = clean.indexOf("[");
+    const end = clean.lastIndexOf("]");
+    if (start < 0 || end < start) throw new Error("The AI response was not a valid lesson. Please try again.");
+    const lesson = JSON.parse(clean.slice(start, end + 1));
+    if (!Array.isArray(lesson)) throw new Error("Unexpected lesson format.");
+    const allowed = new Set(["title", "write", "highlight", "draw", "erase"]);
+    return lesson.filter(s => s && allowed.has(s.action)).slice(0, 35);
+  }
+
+  async function generateAndTeach() {
+    const notes = notesInput.value.trim();
+    const file = fileInput.files[0];
+    if (!notes && !file) {
+      status("Enter a topic, paste notes, or attach a file.", "error");
+      return;
+    }
+    try { validateFile(file); } catch (e) { status(e.message, "error"); return; }
+
+    stopLesson();
+    generateBtn.disabled = true;
+    $("demoBtn").disabled = true;
+    status("Reading your material and preparing the lesson...");
+    $("stepCount").textContent = "Preparing lesson";
+    setProgress(5);
+
+    try {
+      const payload = {
+        notes,
+        model: $("model").value,
+        level: $("level").value,
+        language: $("language").value,
+        file: file ? await fileToPayload(file) : null
+      };
+      const response = await fetch("/.netlify/functions/teach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || `Request failed (HTTP ${response.status}).`);
+
+      const lesson = parseLesson(extractCandidateText(data));
+      status("Lesson ready. Starting the whiteboard...", "good");
+      await playLesson(lesson);
+    } catch (error) {
+      console.error(error);
+      status(error.message || "Something went wrong. Please try again.", "error");
+    } finally {
+      generateBtn.disabled = false;
+      $("demoBtn").disabled = false;
+    }
+  }
+
+  const demoLesson = [
+    { action: "title", text: "Photosynthesis" },
+    { action: "write", text: "Plants make their own food", voice: "Plants can make their own food. This process is called photosynthesis." },
+    { action: "write", text: "They use sunlight for energy", voice: "Sunlight provides the energy needed for this process." },
+    { action: "highlight", targetWord: "sunlight", voice: "Sunlight is the energy source. Remember this key idea." },
+    { action: "write", text: "Roots absorb water from soil", voice: "Water enters the plant through its roots and travels to the leaves." },
+    { action: "write", text: "Leaves take in carbon dioxide", voice: "Leaves take in carbon dioxide from the air through tiny openings." },
+    { action: "draw", svgPaths: ["M 18 35 L 78 35 L 78 75 L 18 75 Z", "M 48 8 L 48 30", "M 40 22 L 48 30 L 56 22", "M 110 35 L 170 35", "M 160 27 L 170 35 L 160 43", "M 110 75 L 170 75", "M 160 67 L 170 75 L 160 83"], voice: "Think of sunlight, water and carbon dioxide going into the leaf." },
+    { action: "write", text: "The plant releases oxygen", voice: "Oxygen is released into the air." },
+    { action: "highlight", targetWord: "oxygen", voice: "Oxygen is the gas released during photosynthesis." }
+  ];
+
+  $("generateBtn").addEventListener("click", generateAndTeach);
+  $("demoBtn").addEventListener("click", async () => {
+    stopLesson();
+    generateBtn.disabled = true;
+    $("demoBtn").disabled = true;
+    try { status("Playing sample lesson..."); await playLesson(demoLesson); }
+    catch (e) { status(e.message, "error"); }
+    finally { generateBtn.disabled = false; $("demoBtn").disabled = false; }
+  });
+  $("stopBtn").addEventListener("click", stopLesson);
+  $("clearBtn").addEventListener("click", () => {
+    stopLesson();
+    resetBoard();
+    $("stepCount").textContent = "Board cleared";
+    setProgress(0);
+    status("Board cleared.");
+  });
+  $("pauseBtn").addEventListener("click", () => {
+    if (!("speechSynthesis" in window)) { status("Speech synthesis is not available in this browser.", "error"); return; }
+    if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); paused = false; $("pauseBtn").textContent = "Pause voice"; }
+    else { window.speechSynthesis.pause(); paused = true; $("pauseBtn").textContent = "Resume voice"; }
+  });
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files[0];
+    if (!f) { $("fileHint").textContent = "One file at a time · Maximum 10 MB · PDF, PNG, JPG or WebP"; return; }
+    try {
+      validateFile(f);
+      $("fileHint").textContent = `Selected: ${f.name} (${(f.size / 1024 / 1024).toFixed(2)} MB)`;
+      status("File attached and ready.");
+    } catch (e) {
+      fileInput.value = "";
+      $("fileHint").textContent = e.message;
+      status(e.message, "error");
+    }
+  });
+  window.addEventListener("beforeunload", () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); });
+})();
+</script>
+</body>
+</html>
